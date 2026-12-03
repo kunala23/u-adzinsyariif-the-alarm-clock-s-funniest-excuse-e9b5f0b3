@@ -5,7 +5,7 @@
 // is deterministic, with no network access, no randomness, and no input
 // files read. The line is the excuse itself, spoken by the clock in the
 // first person: it snoozed itself rather than waking its owner.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const EXCUSE =
   "I snoozed myself. If you're not getting up, neither am I.";
@@ -29,6 +29,15 @@ function main(): void {
   // Write exactly the excuse, no trailing newline, so the file's
   // character count is the line's character count.
   writeFileSync(OUTPUT_PATH, line, "utf8");
+  // Read back the file and fail loudly if what landed on disk differs
+  // from the validated line, so a truncated or altered write is never
+  // silently accepted as a successful entry.
+  const written = readFileSync(OUTPUT_PATH, "utf8");
+  if (written !== line) {
+    throw new Error(
+      `read-back mismatch: file holds ${written.length} characters, expected ${line.length}`,
+    );
+  }
   console.log(`wrote ${line.length} characters to ${OUTPUT_PATH}`);
 }
 
